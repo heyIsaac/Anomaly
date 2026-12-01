@@ -1,3 +1,5 @@
+<img width="1900" height="480" alt="Assinatura · fundo escuro" src="https://github.com/user-attachments/assets/286af221-c291-4ddf-9ce8-6cff78337554" />
+
 # ANOMALY · Preços em Compras Públicas
 
 Plataforma full stack do piloto **ANOMALY**: importação, classificação semântica, referência estadual por intervalo interquartil (`IQR`), conferência de origem no PNCP e visualização web interativa.
