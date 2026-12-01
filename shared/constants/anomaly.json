@@ -1,0 +1,45 @@
+{
+  "api": {
+    "prefix": "/api/v1",
+    "endpoints": {
+      "health": "/health",
+      "lotes": "/lotes",
+      "lote-contagens": "/lotes/{lote_id}/contagens",
+      "lote-municipios": "/lotes/{lote_id}/municipios",
+      "ocorrencias": "/ocorrencias",
+      "compra-detalhe": "/compras/{id_compra_item}"
+    }
+  },
+  "situacoes": {
+    "acima_da_referencia": {
+      "label": "Acima da referência"
+    },
+    "sem_alerta": {
+      "label": "Sem alerta"
+    },
+    "referencia_insuficiente": {
+      "label": "Referência insuficiente"
+    }
+  },
+  "origem-status": [
+    "confirmada",
+    "ausente_no_pncp",
+    "nao_consultada",
+    "erro"
+  ],
+  "classes": {
+    "validas": ["preco_litro", "preco_resma"],
+    "fora": {
+      "gestao": "contratos de gestão de abastecimento",
+      "nao_unitario": "valores que não são preço unitário",
+      "outro_item": "de outro item ou tipo de papel",
+      "outra_embalagem": "em embalagens de outro tamanho",
+      "indeterminado": "sem significado confirmado"
+    }
+  },
+  "regra": {
+    "versao-atual": "iqr-superior-uf-365d-min10-v1",
+    "janela-dias": 365,
+    "minimo-comparaveis": 10
+  }
+}
