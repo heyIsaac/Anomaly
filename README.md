@@ -1,48 +1,51 @@
-# ANOMALY · importação e análise
+# ANOMALY · Preços em Compras Públicas
 
-Importador Python do piloto ANOMALY: gasolina comum (CATMAT 461506) do Compras.gov.br,
-referência estadual por IQR, piloto no RJ. Notas do projeto no vault Obsidian:
-`estudos/jala/estatistica/anomaly/ANOMALY.md`.
+Plataforma full stack do piloto **ANOMALY**: importação, classificação semântica, referência estadual por intervalo interquartil (`IQR`), conferência de origem no PNCP e visualização web interativa.
 
-## Rodar
+Documentação técnica detalhada (diagramas, FSD, fluxos e modelo de dados): **[docs/ARQUITETURA.md](docs/ARQUITETURA.md)**.
+
+## Estrutura do Repositório
+
+- `shared/` — Contratos e constantes compartilhados ([anomaly.json](shared/constants/anomaly.json), [contracts.ts](shared/ts/contracts.ts), [endpoints.ts](shared/ts/endpoints.ts)).
+- `backend/` — Pacote Python 3.12+ (`uv`, FastAPI, `psycopg`, `pytest`), CLI `anomaly-import`, API `anomaly-api` e schema SQL em `backend/db/`.
+- `web/` — Frontend Next.js 16 (App Router, Tailwind v4, `shadcn/ui`, Recharts) estruturado em **Feature-Sliced Design (FSD)**.
+- `bancada/` — Scripts exploratórios pontuais.
+- `dados/` — Extrações brutas do Compras.gov.br e caches do PNCP (não editar à mão).
+
+## Como Rodar
+
+### 1. Backend (API + CLI)
+
+O backend carrega automaticamente `.env` ou `.env.neon` da raiz (ou usa o Postgres local do `docker-compose.yml` na porta `5433`):
 
 ```bash
-docker compose up -d                 # Postgres 17 em 127.0.0.1:5433 (usuario/banco anomaly)
+cd backend
 uv sync
-uv run anomaly-import dados/2026-11-26-catmat-461506/br_all.json --uf RJ --extraido-em 2026-11-26
-uv run anomaly-import dados/2026-11-26-pdm-19746/rj_all.json --categoria papel-a4 \
-    --catalogo dados/2026-11-26-pdm-19746/itens_catalogo.json --cache-origem dados/2026-11-26-origem-papel \
-    --uf RJ --extraido-em 2026-11-26
-uv run pytest                        # inclui o aceite de Mangaratiba (precisa do Postgres no ar)
+uv run anomaly-api          # API FastAPI em http://127.0.0.1:8000 (/docs)
 ```
 
-`--sem-rede` confere a origem só pelo cache em `dados/2026-11-26-origem/`.
-`DATABASE_URL` sobrescreve a conexão padrão.
-
-## O que o importador faz
-
-1. Lê a extração, guarda o hash do arquivo em `lote` e uma linha por `idCompraItem` em `registro`, com o JSON bruto.
-2. Classifica cada valor conforme a categoria (`anomaly/categorias.py`). Gasolina: `preco_litro`, `gestao`, `nao_unitario`, `indeterminado`. Papel A4 (PDM 19746): `preco_resma` (só embalagens de 500 folhas), `outro_item` (outro código, reciclado, couchê, certificado), `outra_embalagem`, `indeterminado`. Cada registro guarda o motivo e o preço na unidade de comparação (`preco_normalizado`).
-3. Avalia os registros `preco_litro` da UF do piloto (`anomaly/regra.py`, versão `iqr-superior-uf-365d-min10-v1`):
-   comparáveis da mesma UF nos 365 dias anteriores, mínimo 10, alerta se o preço for maior que Q3 + 1,5 × IQR.
-   O limite é guardado exato em `numeric`; a tela formata em duas casas.
-4. Grava `avaliacao` e os comparáveis usados em `avaliacao_comparavel`.
-5. Confere a origem no PNCP (`anomaly/origem.py`) e grava `numero_controle_pncp` e `origem_status`.
-
-## Pastas
-
-- `anomaly/`: pacote do importador. `db/schema.sql`: schema (aplicado pelo importador, idempotente).
-- `bancada/`: scripts da bancada de 2026-11-26 (rodar de dentro de `bancada/` ou com o caminho dos dados).
-- `dados/`: extrações brutas e cache do PNCP. Não editar à mão.
-
-## Web (`web/`)
-
-Next.js 16 (App Router, Cache Components) com Tailwind. Lê o lote mais recente de cada categoria com um papel somente leitura; a lista tem uma aba por categoria (`?categoria=papel-a4`).
+Para importar uma nova extração ou rodar os testes:
 
 ```bash
-docker compose exec -T db psql -U anomaly -d anomaly < db/leitura.sql   # uma vez: cria anomaly_leitura
-cd web && pnpm install && pnpm dev                                         # http://localhost:3000
+cd backend
+uv run anomaly-import ../dados/2026-11-26-catmat-461506/br_all.json --uf RJ --extraido-em 2026-11-26
+uv run pytest               # testes unitários + aceite (testes de carga exigem Postgres no ar)
 ```
 
-`DATABASE_URL_LEITURA` sobrescreve a conexão. Rotas: `/` (lista, filtros `situacao` e `municipio`) e
-`/compras/<idCompraItem>` (detalhe com régua de evidência, números da referência, objeto, origem e comparáveis).
+### 2. Frontend (`web/`)
+
+Configure `web/.env.local` apontando para a API (`NEXT_PUBLIC_API_URL=http://127.0.0.1:8000`) e suba o servidor Next.js:
+
+```bash
+cd web
+pnpm install
+pnpm dev                    # http://localhost:3000
+```
+
+### Rotas Principais
+
+- `/` — Exploração inicial: categorias (`Gasolina comum`, `Papel A4`), alertas da amostra e gráfico de excesso percentual.
+- `/ocorrencias` — Lista paginada (`20` por página com **Ver mais**) e filtros por categoria, situação, município e data da compra.
+- `/compras/[id]` — Detalhe da compra com régua de quartis, série mensal (`Q1–Q3`), ranking de comparáveis, texto do objeto e conferência no PNCP.
+- `/como-calculamos` — Explicação visual e simulador interativo da regra IQR (`iqr-superior-uf-365d-min10-v1`).
+- `/fonte-dos-dados` — Cargas ativas no banco, aproveitamento por classe e fontes oficiais.

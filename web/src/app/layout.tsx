@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { Public_Sans, Source_Serif_4 } from 'next/font/google'
+import { IBM_Plex_Mono, Inter, Source_Serif_4 } from 'next/font/google'
+import { Header } from '@/widgets/header'
+import { Footer } from '@/widgets/footer'
 import './globals.css'
 
-const publicSans = Public_Sans({ subsets: ['latin'], variable: '--font-public-sans' })
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
+const ibmPlexMono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-ibm-plex-mono' })
 const sourceSerif = Source_Serif_4({ subsets: ['latin'], variable: '--font-source-serif' })
 
 export const metadata: Metadata = {
@@ -13,17 +15,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR" className={`${publicSans.variable} ${sourceSerif.variable}`}>
-      <body className="min-h-dvh antialiased">
-        <header className="border-b border-fio">
-          <div className="mx-auto flex max-w-6xl items-baseline gap-4 px-5 py-4 sm:px-8">
-            <Link href="/" className="text-lg font-bold tracking-tight no-underline">
-              ANOMALY
-            </Link>
-            <p className="text-sm text-apoio">Existe algo estranho nesses dados?</p>
-          </div>
-        </header>
-        <main className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">{children}</main>
+    <html lang="pt-BR" className={`${inter.variable} ${ibmPlexMono.variable} ${sourceSerif.variable}`}>
+      <body className="flex min-h-dvh flex-col antialiased">
+        <Header />
+        <main className="mx-auto w-full max-w-[1200px] flex-1 px-5 pb-20 sm:px-8">{children}</main>
+        <Footer />
       </body>
     </html>
   )
