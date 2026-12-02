@@ -83,3 +83,33 @@ class CompraDetalheResponseSchema(BaseModel):
     lote: LoteSchema
     comparaveis: list[ComparavelSchema]
     serie_mensal: list[SerieMensalItemSchema]
+
+
+class FiltrosOpcoesSchema(BaseModel):
+    ufs: list[str]
+    municipios: list[str]
+    uasgs: list[str]
+
+
+class CoberturaItemSchema(BaseModel):
+    categoria: str
+    nome_categoria: str
+    uf: str
+    total_avaliados: int
+    acima_da_referencia: int
+    sem_alerta: int
+    referencia_insuficiente: int
+    pct_insuficiente: float
+
+
+class UasgResumoSchema(BaseModel):
+    codigo_uasg: str
+    nome_orgao: str | None
+    uf: str | None
+    municipio: str | None
+    total_avaliados: int
+    total_com_referencia: int
+    acima_da_referencia: int
+    sem_alerta: int
+    referencia_insuficiente: int
+    taxa_alerta_pct: float

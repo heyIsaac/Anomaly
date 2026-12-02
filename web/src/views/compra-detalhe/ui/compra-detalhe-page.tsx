@@ -4,11 +4,13 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { SeloSituacao } from '@/entities/ocorrencia'
 import { compraDetalhe, Origem, Regua } from '@/entities/compra'
+import { AcoesDossie } from '@/components/acoes-dossie'
 import { EvolucaoChart, type EvolucaoPoint } from '@/components/evolucao-chart'
 import { RankingChart, type RankingPoint } from '@/components/ranking-chart'
 import { AvisoAlcance } from '@/components/aviso-alcance'
 import { ComparaveisTabela } from '@/widgets/compra-evidencia'
-import { data, inteiro, precoFonte, quantidadeComprada, reais, unidadeCurta } from '@/shared/lib/formato'
+import { API_ENDPOINTS } from '@/shared/config/contracts'
+import { data, inteiro, linkPncp, precoFonte, quantidadeComprada, reais, unidadeCurta } from '@/shared/lib/formato'
 
 export type CompraParams = Promise<{ id: string }>
 
@@ -24,13 +26,15 @@ function formatarMesLabel(ym: string) {
 export function CompraDetalhePage({ params }: { params: CompraParams }) {
   return (
     <div className="pt-8">
-      <Link
-        href="/ocorrencias"
-        className="inline-flex items-center gap-2 rounded-lg border border-[#cfd8e5] bg-white px-4 py-2.5 text-sm font-medium text-[#2353ce] no-underline hover:bg-slate-50"
-      >
-        <ArrowLeft className="size-4" />
-        Voltar às ocorrências
-      </Link>
+      <div className="print:hidden">
+        <Link
+          href="/ocorrencias"
+          className="inline-flex items-center gap-2 rounded-lg border border-[#cfd8e5] bg-white px-4 py-2.5 text-sm font-medium text-[#2353ce] no-underline hover:bg-slate-50"
+        >
+          <ArrowLeft className="size-4" />
+          Voltar às ocorrências
+        </Link>
+      </div>
       <Suspense fallback={<p className="py-10 text-apoio">Carregando a compra…</p>}>
         <Conteudo params={params} />
       </Suspense>
@@ -76,6 +80,9 @@ async function Conteudo({ params }: { params: CompraParams }) {
   const acima = d.situacao === 'acima_da_referencia'
   const [, uf] = d.grupo.split(':')
   const localTitulo = d.municipio ?? d.nome_orgao ?? uf ?? 'RJ'
+  const apiBase = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000'
+  const csvHref = `${apiBase}${API_ENDPOINTS['compra-comparaveis-csv'](d.id_compra_item)}`
+  const pncpUrl = d.origem_status === 'confirmada' && d.numero_controle_pncp ? linkPncp(d.numero_controle_pncp) : null
 
   const evolucaoData: EvolucaoPoint[] = serieMensal.map((s) => ({
     mesLabel: formatarMesLabel(s.mes),
@@ -119,16 +126,58 @@ async function Conteudo({ params }: { params: CompraParams }) {
 
   return (
     <article className="mt-8 flex flex-col gap-10">
-      {/* Título e localização */}
-      <header>
-        <h1 className="text-3xl font-bold leading-tight text-[#142239] sm:text-[32px] sm:leading-[40px]">
-          {lote.nome_categoria} em {localTitulo}
-        </h1>
-        <p className="mt-1.5 text-base text-[#47576b]">
-          {[d.municipio, d.uf ?? uf].filter(Boolean).join('/')} · preço por {unidade} · compra de {data(d.data_compra)} (
-          {quantidadeComprada(lote.categoria, Number(d.quantidade), capacidade)})
-        </p>
+      {/* Título, localização e ações de dossiê */}
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-3xl font-bold leading-tight text-[#142239] sm:text-[32px] sm:leading-[40px]">
+            {lote.nome_categoria} em {localTitulo}
+          </h1>
+          <p className="mt-1.5 text-base text-[#47576b]">
+            {[d.municipio, d.uf ?? uf].filter(Boolean).join('/')} · preço por {unidade} · compra de {data(d.data_compra)} (
+            {quantidadeComprada(lote.categoria, Number(d.quantidade), capacidade)})
+          </p>
+        </div>
+        <AcoesDossie csvHref={csvHref} hasComparaveis={refs.length > 0} />
       </header>
+
+      {/* Ficha técnica do dossiê (visível na tela e na versão imprimível) */}
+      <section aria-label="Metadados do dossiê" className="rounded-lg border border-slate-200 bg-[#f8fafc] px-5 py-4 text-xs">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div>
+            <dt className="font-semibold uppercase tracking-wider text-[#47576b]">Lote</dt>
+            <dd className="mt-0.5 font-mono font-medium text-[#142239]">#{lote.id} ({data(lote.extraido_em)})</dd>
+          </div>
+          <div>
+            <dt className="font-semibold uppercase tracking-wider text-[#47576b]">Regra</dt>
+            <dd className="mt-0.5 font-mono font-medium text-[#142239]">{d.versao_regra}</dd>
+          </div>
+          <div>
+            <dt className="font-semibold uppercase tracking-wider text-[#47576b]">Unidade</dt>
+            <dd className="mt-0.5 font-medium text-[#142239]">{unidade}</dd>
+          </div>
+          <div>
+            <dt className="font-semibold uppercase tracking-wider text-[#47576b]">Janela (365d)</dt>
+            <dd className="mt-0.5 font-mono font-medium text-[#142239]">{data(d.janela_inicio)} a {data(d.janela_fim)}</dd>
+          </div>
+          <div>
+            <dt className="font-semibold uppercase tracking-wider text-[#47576b]">Limite</dt>
+            <dd className="mt-0.5 font-mono font-medium text-[#142239]">
+              {limite != null ? `${reais(limite)}/${unitShort}` : 'sem limite'}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-semibold uppercase tracking-wider text-[#47576b]">UASG / PNCP</dt>
+            <dd className="mt-0.5 font-mono font-medium text-[#142239]">
+              <Link href={`/ocorrencias?uasg=${encodeURIComponent(d.codigo_uasg)}`} className="text-[#2353ce] no-underline hover:underline">
+                {d.codigo_uasg}
+              </Link>
+              {pncpUrl && (
+                <span className="block truncate text-[11px] text-[#47576b]">{pncpUrl}</span>
+              )}
+            </dd>
+          </div>
+        </dl>
+      </section>
 
       {/* Resumo da comparação */}
       <section className="flex flex-col gap-6 rounded border border-[#cfd8e5] bg-white p-6 sm:p-8">

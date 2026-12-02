@@ -27,3 +27,9 @@
   .revelar-marca { animation: revelar 600ms 200ms cubic-bezier(.2, .7, .2, 1) both; }
   @keyframes revelar { from { opacity: 0; transform: translateY(-10px); } }
 }
+
+@media print {
+  html, body { background: #ffffff !important; color: #000000 !important; }
+  section, article, .rounded-lg, .rounded { break-inside: avoid; }
+  a { text-decoration: none !important; color: #142239 !important; }
+}

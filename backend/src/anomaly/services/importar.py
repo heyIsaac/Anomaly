@@ -184,9 +184,9 @@ def coletar_e_classificar(
 
 
 def avaliar_lote(conn, lote_id: int, refs: list[dict], uf: str) -> Counter:
-    """Etapa 2: avalia os registros válidos da UF alvo e grava `avaliacao` e `avaliacao_comparavel`."""
+    """Etapa 2: avalia os registros válidos da UF alvo (ou todas as UFs se `TODAS`) e grava avaliações."""
     situacoes = Counter()
-    alvo = [r for r in refs if r['uf'] == uf]
+    alvo = [r for r in refs if r.get('uf')] if uf.upper() == 'TODAS' else [r for r in refs if r['uf'] == uf]
     with conn.cursor() as cur:
         for r in alvo:
             a = regra.avaliar(r, refs)
@@ -333,7 +333,8 @@ def importar(conn, arquivo: Path, uf: str, extraido_em: date, cache: Path, rede:
             chave=chave,
         )
         situacoes = avaliar_lote(conn, lote_id, refs, uf)
-        conferir_origem_lote(conn, lote_id, [r for r in refs if r['uf'] == uf], cache, rede)
+        refs_alvo = [r for r in refs if r.get('uf')] if uf.upper() == 'TODAS' else [r for r in refs if r['uf'] == uf]
+        conferir_origem_lote(conn, lote_id, refs_alvo, cache, rede)
         metricas = publicar_lote(conn, lote_id, cat.valida)
         registrar_execucao(
             conn,

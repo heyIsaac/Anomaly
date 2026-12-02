@@ -3,7 +3,13 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Loader2 } from 'lucide-react'
-import { ocorrencias, SeloSituacao, type Ocorrencia, type Situacao } from '@/entities/ocorrencia'
+import {
+  ocorrencias,
+  SeloSituacao,
+  type Ocorrencia,
+  type Situacao,
+  type SortOcorrencias,
+} from '@/entities/ocorrencia'
 import { diferenca, inteiro, precoFonte, reais, unidadeCurta } from '@/shared/lib/formato'
 
 const PAGE_SIZE = 20
@@ -13,15 +19,23 @@ export function OcorrenciasTabela({
   initialTotal,
   categoria,
   situacao,
+  uf,
   municipio,
+  uasg,
+  q,
   dataInicio,
+  sort,
 }: {
   initialItems: Ocorrencia[]
   initialTotal: number
   categoria: string
   situacao: Situacao | null
+  uf: string | null
   municipio: string | null
+  uasg: string | null
+  q: string | null
   dataInicio: string | null
+  sort: SortOcorrencias
 }) {
   const [linhas, setLinhas] = useState<Ocorrencia[]>(initialItems)
   const [total, setTotal] = useState<number>(initialTotal)
@@ -35,15 +49,18 @@ export function OcorrenciasTabela({
     setCarregando(true)
     setErro(null)
     try {
-      const res = await ocorrencias(
+      const res = await ocorrencias({
         categoria,
         situacao,
+        uf,
         municipio,
+        uasg,
+        q,
         dataInicio,
-        null,
-        PAGE_SIZE,
-        linhas.length,
-      )
+        sort,
+        limit: PAGE_SIZE,
+        offset: linhas.length,
+      })
       setLinhas((prev) => [...prev, ...res.items])
       setTotal(res.total)
     } catch {
@@ -57,7 +74,7 @@ export function OcorrenciasTabela({
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-[#47576b] shadow-[0_1px_3px_0_rgba(0,0,0,0.06)]">
         <p>
-          Nenhuma compra encontrada nesta situação{municipio ? ` em ${municipio}` : ''}.
+          Nenhuma compra encontrada com os filtros atuais{municipio ? ` em ${municipio}` : ''}.
         </p>
         <Link
           href={`/ocorrencias?categoria=${categoria}`}
@@ -92,7 +109,7 @@ export function OcorrenciasTabela({
                 const localText = [o.municipio, o.uf].filter(Boolean).join(', ')
                 const subText =
                   o.categoria === 'gasolina'
-                    ? localText || o.nome_orgao || 'RJ'
+                    ? localText || o.nome_orgao || '—'
                     : [o.nome_orgao, localText].filter(Boolean).join(' · ')
 
                 return (

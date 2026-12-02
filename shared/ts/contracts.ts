@@ -89,3 +89,40 @@ export type CompraDetalheResponse = {
 }
 
 export type Contagens = Record<Situacao, number>
+
+export type SortOcorrencias =
+  | 'desvio_desc'
+  | 'preco_desc'
+  | 'preco_asc'
+  | 'data_desc'
+  | 'data_asc'
+
+export type FiltrosOpcoes = {
+  ufs: string[]
+  municipios: string[]
+  uasgs: string[]
+}
+
+export type CoberturaItem = {
+  categoria: string
+  nome_categoria: string
+  uf: string
+  total_avaliados: number
+  acima_da_referencia: number
+  sem_alerta: number
+  referencia_insuficiente: number
+  pct_insuficiente: number
+}
+
+export type UasgResumo = {
+  codigo_uasg: string
+  nome_orgao: string | null
+  uf: string | null
+  municipio: string | null
+  total_avaliados: number
+  total_com_referencia: number
+  acima_da_referencia: number
+  sem_alerta: number
+  referencia_insuficiente: number
+  taxa_alerta_pct: number
+}

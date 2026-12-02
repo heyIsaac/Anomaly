@@ -1,3 +1,11 @@
-export type { Contagens, Ocorrencia, Situacao } from './model/types'
-export { contagens, destaques, municipios, ocorrencias } from './api/queries'
+export type {
+  CoberturaItem,
+  Contagens,
+  FiltrosOpcoes,
+  Ocorrencia,
+  Situacao,
+  SortOcorrencias,
+  UasgResumo,
+} from './model/types'
+export { coberturaPorUf, contagens, destaques, filtrosOpcoes, municipios, ocorrencias, uasgsResumo } from './api/queries'
 export { SeloSituacao } from './ui/selo-situacao'

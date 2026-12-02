@@ -1,4 +1,4 @@
-import type { Situacao } from '@/entities/ocorrencia'
+import type { Situacao, SortOcorrencias } from '@/entities/ocorrencia'
 import { SITUACAO } from '@/shared/lib/formato'
 
 export const FILTROS_SITUACAO: { valor: Situacao | 'todas'; rotulo: string }[] = [
@@ -16,3 +16,11 @@ export const FILTROS_PERIODO = [
 ] as const
 
 export type PeriodoValor = (typeof FILTROS_PERIODO)[number]['valor']
+
+export const ORDENACOES: { valor: SortOcorrencias; rotulo: string }[] = [
+  { valor: 'desvio_desc', rotulo: 'Maior desvio sobre o limite' },
+  { valor: 'preco_desc', rotulo: 'Maior preço' },
+  { valor: 'preco_asc', rotulo: 'Menor preço' },
+  { valor: 'data_desc', rotulo: 'Mais recentes' },
+  { valor: 'data_asc', rotulo: 'Mais antigas' },
+]

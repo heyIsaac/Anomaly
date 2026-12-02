@@ -7,7 +7,11 @@
       "lote-contagens": "/lotes/{lote_id}/contagens",
       "lote-municipios": "/lotes/{lote_id}/municipios",
       "ocorrencias": "/ocorrencias",
-      "compra-detalhe": "/compras/{id_compra_item}"
+      "ocorrencias-filtros": "/ocorrencias/filtros",
+      "cobertura": "/cobertura",
+      "uasgs": "/uasgs",
+      "compra-detalhe": "/compras/{id_compra_item}",
+      "compra-comparaveis-csv": "/compras/{id_compra_item}/comparaveis.csv"
     }
   },
   "situacoes": {
