@@ -1,0 +1,50 @@
+name: Ingestão semanal (ANOMALY)
+
+on:
+  schedule:
+    # Todo domingo às 03:00 UTC (00:00 BRT)
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+
+jobs:
+  coletar-e-publicar:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar uv e Python 3.13
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: '3.13'
+
+      - name: Instalar dependências do backend
+        working-directory: backend
+        run: uv sync --frozen --no-dev
+
+      - name: Definir data da coleta
+        id: data
+        run: echo "HOJE=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Coletar e importar Gasolina comum (CATMAT 461506)
+        working-directory: backend
+        run: |
+          uv run anomaly-collect --codigo 461506 --tipo CATMAT \
+            --saida "/tmp/gasolina_${{ steps.data.outputs.HOJE }}.json"
+          uv run anomaly-import "/tmp/gasolina_${{ steps.data.outputs.HOJE }}.json" \
+            --categoria gasolina --uf RJ --extraido-em "${{ steps.data.outputs.HOJE }}" \
+            --cache-origem ../dados/2026-11-26-origem
+
+      - name: Coletar e importar Papel A4 (PDM 19746)
+        working-directory: backend
+        run: |
+          uv run anomaly-collect --codigo 19746 --tipo PDM --uf RJ \
+            --saida "/tmp/papel_${{ steps.data.outputs.HOJE }}.json" \
+            --catalogo-saida "/tmp/papel_catalogo_${{ steps.data.outputs.HOJE }}.json"
+          uv run anomaly-import "/tmp/papel_${{ steps.data.outputs.HOJE }}.json" \
+            --categoria papel-a4 --catalogo "/tmp/papel_catalogo_${{ steps.data.outputs.HOJE }}.json" \
+            --uf RJ --extraido-em "${{ steps.data.outputs.HOJE }}" \
+            --cache-origem ../dados/2026-11-26-origem-papel

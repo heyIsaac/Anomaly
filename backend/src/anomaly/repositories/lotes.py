@@ -23,7 +23,8 @@ def lotes_atuais(conn) -> list[dict]:
              WHERE l.id IN (
                SELECT max(id)
                  FROM lote x
-                WHERE EXISTS (SELECT 1 FROM avaliacao a WHERE a.lote_id = x.id)
+                WHERE x.status = 'publicado'
+                  AND EXISTS (SELECT 1 FROM avaliacao a WHERE a.lote_id = x.id)
                 GROUP BY categoria
              )
              ORDER BY (SELECT min(id) FROM lote y WHERE y.categoria = l.categoria)

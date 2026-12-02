@@ -12,6 +12,7 @@ dependencies = [
 
 [project.scripts]
 anomaly-import = "anomaly.services.importar:main"
+anomaly-collect = "anomaly.services.coleta:main"
 anomaly-api = "anomaly.api.main:run"
 
 [dependency-groups]

@@ -84,3 +84,38 @@ ALTER TABLE registro ADD COLUMN IF NOT EXISTS preco_normalizado numeric;
 ALTER TABLE registro DROP CONSTRAINT IF EXISTS registro_classe_check;
 ALTER TABLE registro ADD CONSTRAINT registro_classe_check CHECK (classe IN
     ('preco_litro', 'preco_resma', 'gestao', 'nao_unitario', 'indeterminado', 'outro_item', 'outra_embalagem'));
+
+-- v4: carga reproduzivel, publicacao atomica e metricas de execucao (cobertura, rejeicoes, pendencias de origem).
+ALTER TABLE lote ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'publicado';
+ALTER TABLE lote DROP CONSTRAINT IF EXISTS lote_status_check;
+ALTER TABLE lote ADD CONSTRAINT lote_status_check CHECK (status IN ('em_carga', 'publicado', 'falhou'));
+ALTER TABLE lote ADD COLUMN IF NOT EXISTS uf_alvo text NOT NULL DEFAULT 'RJ';
+ALTER TABLE lote ADD COLUMN IF NOT EXISTS versao_regra text NOT NULL DEFAULT 'iqr-superior-uf-365d-min10-v1';
+ALTER TABLE lote ADD COLUMN IF NOT EXISTS chave_idempotencia text;
+ALTER TABLE lote ADD COLUMN IF NOT EXISTS publicado_em timestamptz;
+CREATE UNIQUE INDEX IF NOT EXISTS lote_chave_idempotencia_uidx
+    ON lote (chave_idempotencia) WHERE chave_idempotencia IS NOT NULL AND status = 'publicado';
+
+CREATE TABLE IF NOT EXISTS execucao_carga (
+    id                  serial PRIMARY KEY,
+    lote_id             integer REFERENCES lote(id) ON DELETE SET NULL,
+    categoria           text NOT NULL,
+    uf_alvo             text NOT NULL,
+    chave_idempotencia  text NOT NULL,
+    etapa               text NOT NULL DEFAULT 'completa'
+                        CHECK (etapa IN ('coleta', 'avaliacao', 'origem', 'publicacao', 'completa')),
+    status              text NOT NULL CHECK (status IN ('iniciada', 'sucesso', 'reutilizada', 'falha')),
+    total_bruto         integer NOT NULL DEFAULT 0,
+    total_unico         integer NOT NULL DEFAULT 0,
+    total_validos       integer NOT NULL DEFAULT 0,
+    total_rejeitados    integer NOT NULL DEFAULT 0,
+    rejeicoes_por_classe jsonb NOT NULL DEFAULT '{}'::jsonb,
+    total_avaliados     integer NOT NULL DEFAULT 0,
+    cobertura_pct       numeric(5,2) NOT NULL DEFAULT 0,
+    origem_confirmada   integer NOT NULL DEFAULT 0,
+    origem_ausente      integer NOT NULL DEFAULT 0,
+    origem_pendente     integer NOT NULL DEFAULT 0,
+    erro_mensagem       text,
+    iniciada_em         timestamptz NOT NULL DEFAULT now(),
+    finalizada_em       timestamptz
+);
